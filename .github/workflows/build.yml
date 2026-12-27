@@ -114,12 +114,40 @@ jobs:
 
           echo "===== SIGNATURE VERIFICATION PASSED ====="
 
+      - name: Rename Signed APK
+        id: rename_apk
+        env:
+          APP_NAME: ${{ inputs.app_name }}
+          APK_PATH: ${{ steps.sign_app.outputs.signedReleaseFile }}
+        shell: bash
+        run: |
+          # Convert the injected app name into a safe filename.
+          SAFE_NAME="$(echo "$APP_NAME" \
+            | sed 's/[^a-zA-Z0-9._-]/-/g' \
+            | sed 's/--*/-/g' \
+            | sed 's/^-//; s/-$//')"
+
+          if [ -z "$SAFE_NAME" ]; then
+            SAFE_NAME="Android-App"
+          fi
+
+          FINAL_APK="app/build/outputs/apk/release/${SAFE_NAME}.apk"
+
+          cp "$APK_PATH" "$FINAL_APK"
+
+          echo "FINAL_APK=$FINAL_APK" >> "$GITHUB_ENV"
+          echo "APK_FILENAME=${SAFE_NAME}.apk" >> "$GITHUB_ENV"
+
+          echo "===== FINAL APK ====="
+          ls -lh "$FINAL_APK"
+
       - name: Upload Signed APK
         uses: actions/upload-artifact@v4
         with:
-          name: app-release-signed
-          path: ${{ steps.sign_app.outputs.signedReleaseFile }}
+          name: ${{ inputs.app_name }}-signed
+          path: ${{ env.FINAL_APK }}
           if-no-files-found: error
           retention-days: 30
+
 
 
