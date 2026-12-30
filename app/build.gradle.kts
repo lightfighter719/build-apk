@@ -18,10 +18,27 @@ android {
         // Inject variables from gradle.properties
         val appName = project.findProperty("APP_NAME") as? String ?: "Jesse App"
         val appUrl = project.findProperty("APP_URL") as? String ?: "https://google.com"
+        val rawBannerColor = (project.findProperty("APP_BANNER_COLOR") as? String)?.trim().orEmpty()
+        val appBannerColor = if (rawBannerColor.isEmpty()) {
+            "#6200EE"
+        } else {
+            val withHash = if (rawBannerColor.startsWith("#")) rawBannerColor else "#$rawBannerColor"
+            val expanded = if (Regex("^#[0-9A-Fa-f]{3}$").matches(withHash)) {
+                "#${withHash[1]}${withHash[1]}${withHash[2]}${withHash[2]}${withHash[3]}${withHash[3]}"
+            } else {
+                withHash
+            }
+            require(Regex("^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$").matches(expanded)) {
+                "Invalid APP_BANNER_COLOR '$rawBannerColor'. Expected a hex color like #6200EE or #FF6200EE."
+            }
+            expanded
+        }
 
         manifestPlaceholders["appName"] = appName
         resValue("string", "app_name", appName)
+        resValue("color", "app_banner_color", appBannerColor)
         buildConfigField("String", "APP_URL", "\"$appUrl\"")
+        buildConfigField("String", "APP_BANNER_COLOR", "\"$appBannerColor\"")
     }
 
     buildFeatures {

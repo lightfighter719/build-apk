@@ -12,6 +12,10 @@ on:
         description: 'URL for the WebView'
         required: true
         default: 'https://google.com'
+      app_banner_color:
+        description: 'Hex color for the App Banner (e.g. #6200EE)'
+        required: false
+        default: '#6200EE'
 
 permissions:
   contents: read
@@ -38,9 +42,13 @@ jobs:
         env:
           APP_NAME: ${{ inputs.app_name }}
           APP_URL: ${{ inputs.app_url }}
+          APP_BANNER_COLOR: ${{ inputs.app_banner_color }}
         run: |
           sed -i "s|^APP_NAME=.*|APP_NAME=${APP_NAME}|" gradle.properties
           sed -i "s|^APP_URL=.*|APP_URL=${APP_URL}|" gradle.properties
+          if [ -n "${APP_BANNER_COLOR}" ]; then
+            sed -i "s|^APP_BANNER_COLOR=.*|APP_BANNER_COLOR=${APP_BANNER_COLOR}|" gradle.properties
+          fi
 
       - name: Build Release APK
         run: ./gradlew assembleRelease --stacktrace
